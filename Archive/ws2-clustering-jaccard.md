@@ -530,3 +530,19 @@ Fragen die beantwortet werden muessen:
 - [ ] Cold Start Problem erwaehnt
 - [ ] Sparse Data Problem erwaehnt
 - [ ] Optional: Cosine Similarity auf numerischen Features als dritter Vergleich
+
+## Datenanalyse (EDA, 2026-11-27, Vollsatz 3.000.000 Reviews)
+
+### Jaccard
+- Reviews/User: median 1, mean 2,4 (≥2: 315k, ≥5: 83k, ≥10: 30k). Reviews/Buch: median 2, mean 11,8 (≥10: 37k, ≥50: 7k, ≥100: 3,2k).
+- Filter User≥5 & Buch≥10: **72.207 User × 34.752 Bücher, 972.035 Reviews, Dichte 0,039 %** → sparse zwingend (dense ≈10 GB, nnz 732k ≈9 MB, gut machbar).
+- **16,37 Mio** Buchpaare teilen ≥1 User (von 604 Mio). User mit ≥2 gut bewerteten (≥4) Büchern: **221.587** → Hold-out-Test problemlos.
+
+### Content-Clustering
+- Bücher mit ≥5 Reviews: 68.955 / 206.711. review_count extrem langer Schwanz (median 2, 99 % ≤150, max 18.237).
+- Fehlend je Feature: authors 14,8 %, categories 19,4 %, publishedDate 11,9 %, publisher 35,7 %, **Price 84 % → verwerfen**.
+- Numerisch nutzbar: ratingsCount (nur 49k Bücher), pubYear (Ausreißer 1016/2030 bereinigen), review_count; Korrelationen schwach (max 0,20).
+
+### Fake-Reviewer (DBSCAN)
+- User mit ≥10 Reviews: 30.174. Davon **11.871 nur Scores ≥4**, 9.130 mit std=0 → starke Fake-Kandidaten.
+- max 5.795 Reviews/User, 1.025 User ≥100; bis **561 Reviews an einem Tag** → Bot-Signal. helpfulness als Plausibilitätsfeature brauchbar (29,4 % ohne Stimmen, median-ratio 0,85).

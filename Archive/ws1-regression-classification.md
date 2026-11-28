@@ -641,3 +641,13 @@ Fragen die beantwortet werden muessen:
 - [ ] Feature Importance
 - [ ] Ergebnistabelle mit allen Modellen + Baseline
 - [ ] Diskussion vorbereitet
+
+## Datenanalyse (EDA, 2026-11-27, Vollsatz 3.000.000 Reviews)
+
+- Reviews 3.000.000 · Bücher 212.403 · User 1.008.972; Join über `Title` verliert nur 208 Reviews, books_data ohne Titel-Dubletten (1 Zeile/Titel).
+- **18,7 % ohne User_id** (561.787) → bei User-Features entfernen.
+- Score ≥4 = **79,8 %** → starke Klassen-Imbalance; Baselines: Mehrheitsklasse 79,8 % Acc, Buch-Durchschnitt 76,7 %. → **nicht auf Accuracy optimieren, F1/Recall nutzen.**
+- Zeitraum 1969–2013 (Kern 1998–2012). `review/time` ist **100 % tagesgenau** (00:00 Uhr), kein Intraday-Signal.
+- 80/20-Zeit-Split bei **2011-10-30**, Zeiträume unausgewogen (Train 1998–2011, Test 2011–2013). Test-User mit ≥5 Train-Reviews nur 6.363 → User-Features im Test schwach; 86 % der Test-Bücher auch im Train.
+- Kategorie nach Join: 81,4 % abgedeckt, 10.668 Kategorien (Listen-String), **Top-20 = 71,9 %** → auf Top-N reduzieren. User mit ≥3 Reviews je Kategorie: 88.243.
+- 807.183 doppelte (User,Buch)-Paare → vor Modellierung deduplizieren.
