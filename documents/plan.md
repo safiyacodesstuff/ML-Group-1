@@ -378,7 +378,24 @@ M3 bleibt wie beschrieben (einfache Übung, Buch-Tabelle). M3b ist eine **zusät
 - 28.11.: Phase 0d. Berechtigte User 30.543; 5.000 Test und 2.000 Validierung; 700.000 Zeilen im langen Format; Position des versteckten Buchs gleichverteilt (Mittel 49,3); Cold-Start-Anteil der versteckten Bücher 0 %. Geändert nach externem Review (D14): Validierungs-User verstecken wie die Test-User ein **Test**-Review, damit kein Modul das Buch beim Tuning „vergessen" muss.
 - 28.11.: D17: Abgabe Variante A. Die 50-MB-Grenze war nur ein eigener Richtwert, kein Limit der Aufgabenstellung. `reviews_clean` 80,5 MB, `books_meta` 7,2 MB. Offen: bei Yannik/Moodle nach einem Upload-Limit fragen.
 - Offen: D9, D10; Cap × Ausschluss-Experiment in M1; Paar-Anteil der Power-User neu berechnen.
+- 29.11.: M2 Klassifikation (Step 12, Test-Evaluation). Kein Leck (kein AUC > 0,95). Ergebnisse auf dem Test-Split (Modellsatz, 92.347 Reviews):
+
+  | Modell | Accuracy | F1-macro | F1 (Like=0) | ROC AUC |
+  |---|---|---|---|---|
+  | RandomForest | 0,792 | 0,736 | 0,614 | **0,894** |
+  | DecisionTree | 0,781 | 0,726 | 0,602 | 0,888 |
+  | KNN | 0,787 | 0,729 | 0,603 | 0,885 |
+  | GaussianNB | 0,821 | **0,751** | **0,618** | 0,875 |
+  | Regel user_avg ≥ 4 | 0,807 | 0,730 | 0,585 | 0,839 |
+  | Mehrheitsklasse | 0,800 | 0,445 | 0,000 | 0,500 |
+
+  Beste GridSearch-Params: RF {max_depth: None, min_samples_leaf: 5, n_estimators: 200}, CV AUC 0,8904; KNN {metric: manhattan, n_neighbors: 20, weights: distance}, CV AUC 0,8804. Beobachtungen: (a) RF gewinnt auf AUC; (b) GaussianNB hat trotz niedrigstem AUC den besten F1-macro und F1(Like=0) — besser kalibrierte Schwelle bei 0,5; (c) Alle Modelle schlagen die user_avg-Regel (AUC 0,839), Gewinn ist real aber nicht dramatisch; (d) max_depth=None beim RF unkritisch (Averaging über 200 Bäume verhindert Overfitting). GaussianNB im Notebook als optionalen Exkurs gekennzeichnet (nicht im Kurs, kein Tuning, Vergleichspunkt für probabilistischen Ansatz).
 - *(hier ab jetzt: Datum, Ergebnis, Zahl, offene Frage)*
+- 29.11.: M2 Notebook (`notebooks/m2_like.ipynb`) fertiggestellt. Code-Entscheidung Step 1: `fillna('Unknown')` nach dem category_group-Join durch `assert ... == 0` ersetzt — da `reviews_filtered` und `books_meta` aus demselben Phase-0a-Inner-Join stammen, ist jeder Titel in beiden Dateien garantiert vorhanden; NaN kann strukturell nicht auftreten. Gleiche Änderung in Step 16 (Kandidaten-Join). Assert dokumentiert die Garantie explizit statt sie stillschweigend zu umgehen.
+- 29.11.: M2 P1-Ergebnis (Step 16). HR@10: Random 0,100 / Popularität 0,618 / RF 0,492 (±0,014, 95%-CI) / DT 0,491 / KNN 0,423 / GaussianNB 0,358. Val- und Test-Zahlen nah beieinander (kein Overfitting auf Val). Kein Modell schlägt Popularität — strukturell erwartet: M2 lernt „mag User Bücher generell?", nicht „welches ungelesene Buch passt?". Popularitäts-Baseline profitiert davon, dass versteckte Bücher gelikte (also eher beliebte) Bücher sind, Negative zufällig. Modell-Reihenfolge nach HR@10 weicht leicht von AUC ab (DT ≈ RF), weil HR@10 Ranking-Qualität auf 100 Kandidaten misst, AUC threshold-unabhängig ist.
+- 29.11.: M2 Feature Importance (Step 15, RF MDI). Top-3: user_positive_ratio 0,2215 > user_cat_avg 0,1932 > user_avg_score 0,1886. Überraschung: user_cat_avg schlägt user_avg_score → validiert Feature-Engineering-Entscheidung. Ratio informativer als Durchschnitt (binäres Signal trennt Klassen besser). One-Hot-Spalten fast unsichtbar (MDI-Bias gegen binäre Features); Kategorie-Info steckt trotzdem im Modell via user_cat_avg.
+- 29.11.: M2 Learning Curve (Step 14). DecisionTree (beste Params) auf Subsample (10k–80k Rows). Train AUC ~0,895 (flach), CV AUC steigt von ~0,856 auf ~0,874 → Gap schrumpft von ~0,039 auf ~0,020. Gesundes Muster: mehr Daten reduzieren Overfitting, Kurven noch nicht im Plateau. Voll-Trainingsset (369k) dürfte Gap weiter schließen.
+- 29.11.: M2 Ablation (Step 13). DecisionTree mit besten Hyperparametern, 31 vs. 29 Features: AUC 0,8879 (mit user_cat_*) vs. 0,8856 (ohne) → Delta +0,0023. user_cat_avg und user_cat_count helfen, Effekt ist klein. Erklärung: User, die hauptsächlich ein Genre lesen, haben fast identischen Kategorie- und Gesamt-Durchschnitt; Gewinn entsteht nur bei Viellesern mit gemischtem Geschmack. Feature-Engineering-Entscheidung war korrekt.
 
 ---
 
